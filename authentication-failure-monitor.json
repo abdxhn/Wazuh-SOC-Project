@@ -1,0 +1,111 @@
+{
+   "name": "SOC - Authentication Failure Detection",
+   "type": "monitor",
+   "monitor_type": "query_level_monitor",
+   "enabled": true,
+   "schedule": {
+      "period": {
+         "unit": "MINUTES",
+         "interval": 1
+      }
+   },
+   "inputs": [
+      {
+         "search": {
+            "indices": [
+               "wazuh-events-v5*"
+            ],
+            "query": {
+               "size": 10,
+               "query": {
+                  "bool": {
+                     "filter": [
+                        {
+                           "term": {
+                              "event.category": {
+                                 "value": "authentication",
+                                 "boost": 1
+                              }
+                           }
+                        },
+                        {
+                           "term": {
+                              "event.outcome": {
+                                 "value": "failure",
+                                 "boost": 1
+                              }
+                           }
+                        },
+                        {
+                           "range": {
+                              "@timestamp": {
+                                 "from": "now-5m",
+                                 "to": "now",
+                                 "include_lower": true,
+                                 "include_upper": true,
+                                 "boost": 1
+                              }
+                           }
+                        }
+                     ],
+                     "adjust_pure_negative": true,
+                     "boost": 1
+                  }
+               },
+               "track_total_hits": 2147483647
+            }
+         }
+      }
+   ],
+   "triggers": [
+      {
+         "query_level_trigger": {
+            "id": "LsODo6IBby3xOTGRSsYt",
+            "name": "Repeated Authentication Failures",
+            "severity": "3",
+            "condition": {
+               "script": {
+                  "source": "ctx.results[0].hits.total.value >= 3",
+                  "lang": "painless"
+               }
+            },
+            "actions": []
+         }
+      }
+   ],
+   "ui_metadata": {
+      "schedule": {
+         "timezone": null,
+         "frequency": "interval",
+         "period": {
+            "unit": "MINUTES",
+            "interval": 1
+         },
+         "daily": 0,
+         "weekly": {
+            "tue": false,
+            "wed": false,
+            "thur": false,
+            "sat": false,
+            "fri": false,
+            "mon": false,
+            "sun": false
+         },
+         "monthly": {
+            "type": "day",
+            "day": 1
+         },
+         "cronExpression": "0 */1 * * *"
+      },
+      "monitor_type": "query_level_monitor",
+      "search": {
+         "searchType": "query",
+         "timeField": "",
+         "aggregations": [],
+         "groupBy": [],
+         "bucketValue": 1,
+         "bucketUnitOfTime": "h",
+         "filters": []
+      }
+   }
+}
